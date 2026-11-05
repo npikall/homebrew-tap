@@ -8,24 +8,36 @@ on:
         required: false
         default: ""
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   update:
+    name: Update formulas
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the formula update commit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Update formula(s)
         env:
           GH_TOKEN: ${{ github.token }}
+          TOOL: ${{ inputs.tool }}
         run: |
           chmod +x scripts/update-formulas.sh
-          scripts/update-formulas.sh "${{ inputs.tool }}"
+          scripts/update-formulas.sh "${TOOL}"
 
       - name: Commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add Formula/
